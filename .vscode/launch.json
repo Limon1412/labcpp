@@ -2,7 +2,7 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Debug Lab1 (GDB)",
+            "name": "g++.exe (UCRT64) — лабораторные",
             "type": "cppdbg",
             "request": "launch",
             "program": "${workspaceFolder}/Lab1/app.exe",
@@ -12,7 +12,7 @@
             "environment": [
                 {
                     "name": "PATH",
-                    "value": "C:/msys64/mingw64/bin;${env:PATH}"
+                    "value": "C:/msys64/ucrt64/bin;${env:PATH}"
                 }
             ],
             "externalConsole": false,
@@ -20,7 +20,7 @@
             "logging": {
                 "engineLogging": true
             },
-            "miDebuggerPath": "C:/msys64/mingw64/bin/gdb.exe",
+            "miDebuggerPath": "C:/msys64/ucrt64/bin/gdb.exe",
             "preLaunchTask": "C/C++: build Lab1 (C++20)"
         }
     ]

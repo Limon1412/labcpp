@@ -3,7 +3,7 @@
         {
             "type": "cppbuild",
             "label": "C/C++: build Lab1 (C++20)",
-            "command": "C:/msys64/mingw64/bin/g++.exe",
+            "command": "C:/msys64/ucrt64/bin/g++.exe",
             "args": [
                 "-fdiagnostics-color=always",
                 "-g",
@@ -32,6 +32,22 @@
                 "isDefault": true
             },
             "detail": "Build Lab1 with GCC and C++20."
+        },
+        {
+            "type": "process",
+            "label": "C/C++: build and run labs",
+            "command": "${workspaceFolder}/Lab1/app.exe",
+            "dependsOn": "C/C++: build Lab1 (C++20)",
+            "options": {
+                "cwd": "${workspaceFolder}",
+                "env": {
+                    "PATH": "C:/msys64/ucrt64/bin;${env:PATH}"
+                }
+            },
+            "presentation": {
+                "focus": true
+            },
+            "problemMatcher": []
         }
     ],
     "version": "2.0.0"

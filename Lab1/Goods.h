@@ -14,6 +14,11 @@ private:
     
     inline static int aliveObjects = 0;
 
+    virtual std::ostream& write(std::ostream& os) const;
+    virtual std::istream& read(std::istream& is);
+    virtual std::ofstream& write(std::ofstream& os) const;
+    virtual std::ifstream& read(std::ifstream& is);
+
 public:
     static constexpr int maxStringLength = 10000;
 

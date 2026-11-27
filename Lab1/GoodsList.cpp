@@ -88,6 +88,7 @@ void GoodsList::deleteGoodByIndex(int index) {
     } else {
         Node* obj = head;
         int cur = 0;
+
         while(cur++ != (index - 1)) {
             obj = obj->next;
         }
@@ -118,7 +119,7 @@ void GoodsList::printAllGoods() const {
     Node* obj = head;
 
     while(obj!= nullptr) {
-        std::cout << obj->data->toString() << '\n';
+        std::cout << *obj->data << '\n';
 
         obj = obj->next;
     }

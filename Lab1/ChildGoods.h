@@ -10,6 +10,11 @@ private:
     int minAge;
     std::string toyType;
 
+    std::ostream& write(std::ostream& os) const override;
+    std::istream& read(std::istream& is) override;
+    std::ofstream& write(std::ofstream& os) const override;
+    std::ifstream& read(std::ifstream& is) override;
+
 public:
     ChildGoods();
     ChildGoods(const char* name,

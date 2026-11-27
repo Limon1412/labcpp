@@ -108,16 +108,16 @@ Goods Goods::operator++(int) {
     return copyGoods;
 }
 
-std::ostream& operator<<(std::ostream& os, const Goods& item) {
-    os << item.getName() << '|'
-        << item.getReceiptDate() << '|'
-        << item.getPrice() << '|'
-        << item.getQuantity();
+std::ostream& Goods::write(std::ostream& os) const {
+    os << getName() << '|'
+        << getReceiptDate() << '|'
+        << getPrice() << '|'
+        << getQuantity();
 
     return os;
 }
 
-std::istream& operator>>(std::istream& is, Goods& item) {
+std::istream& Goods::read(std::istream& is) {
     std::string name, receiptDate;
     double price;
     int quantity;
@@ -129,7 +129,7 @@ std::istream& operator>>(std::istream& is, Goods& item) {
         is.get(separator) && separator == '|' &&
         (is >> quantity) &&
         price >= 0 && quantity >= 0) {
-        item = Goods(name.c_str(), receiptDate, price, quantity);
+        *this = Goods(name.c_str(), receiptDate, price, quantity);
     } else {
         is.setstate(std::ios::failbit); 
     }
@@ -137,25 +137,31 @@ std::istream& operator>>(std::istream& is, Goods& item) {
     return is;
 }
 
-std::ofstream& operator<<(std::ofstream& os, const Goods& item) {
-    int nameLength = std::strlen(item.getName());
+std::ofstream& Goods::write(std::ofstream& os) const {
+    if (std::strlen(getName()) > maxStringLength ||
+        getReceiptDate().size() > maxStringLength) {
+        os.setstate(std::ios::failbit);
+        return os;
+    }
+
+    int nameLength = std::strlen(getName());
     os.write(reinterpret_cast<const char*>(&nameLength), sizeof(nameLength));
-    os.write(item.getName(), nameLength);
+    os.write(getName(), nameLength);
 
-    int dateLength = item.getReceiptDate().size();
+    int dateLength = getReceiptDate().size();
     os.write(reinterpret_cast<const char*>(&dateLength), sizeof(dateLength));
-    os.write(item.getReceiptDate().c_str(), dateLength);
+    os.write(getReceiptDate().c_str(), dateLength);
 
-    double price = item.getPrice();
+    double price = getPrice();
     os.write(reinterpret_cast<const char*>(&price), sizeof(price));
 
-    int quantity = item.getQuantity();
+    int quantity = getQuantity();
     os.write(reinterpret_cast<const char*>(&quantity), sizeof(quantity));
 
     return os;
 }
 
-std::ifstream& operator>>(std::ifstream& is, Goods& item) {
+std::ifstream& Goods::read(std::ifstream& is) {
     int nameLength = 0;
     if(!is.read(reinterpret_cast<char*>(&nameLength), sizeof(nameLength)) ||
         nameLength < 0 || nameLength > Goods::maxStringLength) {
@@ -197,8 +203,24 @@ std::ifstream& operator>>(std::ifstream& is, Goods& item) {
         return is;
     }
 
-    item = Goods(name.c_str(), date, price, quantity);
+    *this = Goods(name.c_str(), date, price, quantity);
     return is;
+}
+
+std::ostream& operator<<(std::ostream& os, const Goods& item) {
+    return item.write(os);
+}
+
+std::istream& operator>>(std::istream& is, Goods& item) {
+    return item.read(is);
+}
+
+std::ofstream& operator<<(std::ofstream& os, const Goods& item) {
+    return item.write(os);
+}
+
+std::ifstream& operator>>(std::ifstream& is, Goods& item) {
+    return item.read(is);
 }
 
 Goods::operator double() const {
