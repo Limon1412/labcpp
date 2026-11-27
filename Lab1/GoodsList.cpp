@@ -51,7 +51,7 @@ void GoodsList::deleteLastGood() {
 
 void GoodsList::insertGood(int index, Goods& good) {
     if (index > nodesCount || index < 0) {
-        return;
+        throw std::out_of_range("Your index in list is out of range(insert)");
     }
 
     if(index == 0) {
@@ -74,7 +74,7 @@ void GoodsList::insertGood(int index, Goods& good) {
 
 void GoodsList::deleteGoodByIndex(int index) {
     if (index >= nodesCount || index < 0) {
-        return;
+        throw std::out_of_range("Your index in list is out of range(delete)");
     }
 
     if (head == nullptr) {

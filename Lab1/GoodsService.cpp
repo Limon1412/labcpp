@@ -3,6 +3,7 @@
 #include <iostream>
 #include <fstream>
 #include <cstring>
+#include <stdexcept>
 
 void GoodsService::addGood(const Goods& good) {
     goods.push_back(good);
@@ -24,7 +25,7 @@ void GoodsService::deleteGoodByIndex(int index) {
     }
 
     if (index < 0 || index >= vectorSize()) {
-        return;
+        throw std::out_of_range("Deleting element, you pointed out the wrong index");
     }
 
     goods.erase(goods.begin() + index);

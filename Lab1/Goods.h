@@ -3,6 +3,12 @@
 #include <iostream>
 #include <fstream>
 #include <string>
+#include <stdexcept>
+
+class ZeroQuantityError : public std::domain_error {
+public:
+    using std::domain_error::domain_error;
+};
 
 
 class Goods {

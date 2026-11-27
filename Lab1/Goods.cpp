@@ -11,7 +11,7 @@ Goods::Goods()
     price(0),
     quantity(0) {
     aliveObjects++;
-    std::cout << "Default constructor\n";
+    // std::cout << "Default constructor\n";
 }
 
 Goods::Goods(
@@ -26,7 +26,7 @@ Goods::Goods(
     aliveObjects++;
     std::strcpy(this->name, name);
 
-    std::cout << "Parameterized constructor: " << name << '\n';
+    // std::cout << "Parameterized constructor: " << name << '\n';
 }
 
 Goods::Goods(const Goods& other) 
@@ -37,12 +37,12 @@ Goods::Goods(const Goods& other)
     aliveObjects++;
     std::strcpy(name, other.name);
 
-    std::cout << "Copy constructor: " << name << '\n';
+    // std::cout << "Copy constructor: " << name << '\n';
 }
 
 Goods::~Goods() {
     aliveObjects--;
-    std::cout << "Destuction " << name << "\n";
+    // std::cout << "Destuction " << name << "\n";
 
     delete[] name;
 }
@@ -70,7 +70,7 @@ Goods Goods::operator+(const Goods& other) const {
         throw std::invalid_argument("it's not possible to combine these objects\n");
     }
     if (this->getQuantity() == 0 && other.getQuantity() == 0) {
-        throw std::invalid_argument("could not calculate new price cause both quantiny are zero");
+        throw ZeroQuantityError("could not calculate new price cause both quantiny are zero");
     }
 
     double newPrice = (this->getPrice() * this->getQuantity() + other.getPrice() * other.getQuantity()) /(this->getQuantity() + other.getQuantity());
@@ -230,12 +230,16 @@ Goods::operator double() const {
 void Goods::setPrice(double price) {
     if (price > 0) {
         this->price = price;
+    } else {
+        throw std::invalid_argument("The price has to be > 0");
     }
 }
 
 void Goods::setQuantity(int quantity) {
     if (quantity >= 0) {
         this->quantity = quantity;
+    } else {
+        throw std::invalid_argument("The quantity has to be >= 0");
     }
 }
 
@@ -257,14 +261,14 @@ int Goods::getQuantity() const {
 
 void Goods::markup(double percent) {
     if(percent <= 0) {
-        return;
+        throw std::invalid_argument("The markup has to be more than 0");
     }
     price = price * (1 + percent/100);
 }
 
 void Goods::discount(double percent) {
-    if (percent > 100 || percent < 0) {
-        return;
+    if (!(percent >= 0.0 && percent <= 100.0)) {
+        throw std::invalid_argument("The discount has to be between 0 and 100 per cents");
     }
     price = price * (1 - percent/100);
 }

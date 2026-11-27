@@ -26,7 +26,7 @@ bool MilkGoods::recalculationPrice(std::string currentDate, int percentageReduct
     }
     
     if (percentageReduction <= 0 || percentageReduction > 100) {
-        return false;
+        throw std::invalid_argument("The percentage of reduction should be between 1 and 100");
     }
 
     if (currentDate.empty() || getExpirationDate().empty()) {
