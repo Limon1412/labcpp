@@ -89,7 +89,7 @@ int main() {
     if (std::cin >> goodInOut) {
         std::cout << "Вы ввели:\n" << goodInOut << '\n';
     } else {
-        std::cout << "Ошибка ввода!\n";
+        std::cerr << "Ошибка ввода!\n";
     }
 
     std::cout << "ТЕКСТОВЫЕ ФАЙЛЫ\n\n";
@@ -101,14 +101,14 @@ int main() {
     if (goodsService1.writeToFile("goods.txt")) {
         std::cout << "Товары сохранены\n";
     } else {
-        std::cout << "Ошибка сохранения\n";
+        std::cerr << "Ошибка сохранения\n";
     }
 
     GoodsService goodsService2;
     if (goodsService2.loadFromFile("goods.txt")) {
         goodsService2.printAllGoods();
     } else {
-        std::cout << "Ошибка загрузки\n";
+        std::cerr << "Ошибка загрузки\n";
     }
 
     std::cout << "БИНАРНЫЕ ФАЙЛЫ\n\n";
@@ -116,14 +116,14 @@ int main() {
     if (goodsService1.writeToFileBinary("goods.dat")) {
         std::cout << "Товары сохранены(БИНАРНЫЙ)\n";
     } else {
-        std::cout << "Ошибка сохранения(БИНАРНЫЙ)\n";
+        std::cerr << "Ошибка сохранения(БИНАРНЫЙ)\n";
     }
 
     goodsService2.vectorClear();
     if (goodsService2.loadFromFileBinary("goods.dat")) {
         goodsService2.printAllGoods();
     } else {
-        std::cout << "Ошибка загрузки(БИНАРНЫЙ)\n";
+        std::cerr << "Ошибка загрузки(БИНАРНЫЙ)\n";
     }
 
     //lab4
@@ -227,19 +227,19 @@ int main() {
     try {
         Goods goodThree = goodOne + goodTwo;
     } catch (const ZeroQuantityError& ex) {
-        std::cout << ex.what() << '\n';
+        std::cerr << ex.what() << '\n';
     }
 
     try {
         goodsList->deleteGoodByIndex(-1);
     } catch (const std::out_of_range& ex) {
-        std::cout << "Ошибка с индексами: " << ex.what() << '\n';
+        std::cerr << "Ошибка с индексами: " << ex.what() << '\n';
     }
 
     try {
         goodOne.discount(150);
     } catch (const std::invalid_argument& ex) {
-        std::cout << "Неправильный аргумент: " << ex.what() << '\n';
+        std::cerr << "Неправильный аргумент: " << ex.what() << '\n';
     }
 
     try {
@@ -251,7 +251,7 @@ int main() {
     try {
         throw std::bad_alloc{};
     } catch (const std::bad_alloc& e) {
-        std::cout << "Имитация нехватки памяти. " << e.what() << '\n';
+        std::cerr << "Имитация нехватки памяти. " << e.what() << '\n';
     }
 
     std::cout << "Программа продолжила работу после обработки исключений.\n";

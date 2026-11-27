@@ -7,7 +7,7 @@
             "request": "launch",
             "program": "${workspaceFolder}/Lab1/app.exe",
             "args": [],
-            "stopAtEntry": true,
+            "stopAtEntry": false,
             "cwd": "${workspaceFolder}",
             "environment": [
                 {
@@ -17,9 +17,6 @@
             ],
             "externalConsole": false,
             "MIMode": "gdb",
-            "logging": {
-                "engineLogging": true
-            },
             "miDebuggerPath": "C:/msys64/ucrt64/bin/gdb.exe",
             "preLaunchTask": "C/C++: build Lab1 (C++20)"
         }
