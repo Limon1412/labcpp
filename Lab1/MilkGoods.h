@@ -7,13 +7,8 @@ private:
     std::string expirationDate;
     bool priceReduced = false;
 
-    std::ostream& write(std::ostream& os) const override;
-    std::istream& read(std::istream& is) override;
-    std::ofstream& write(std::ofstream& os) const override;
-    std::ifstream& read(std::ifstream& is) override;
-
 public:
-    MilkGoods();
+    MilkGoods() = default;
     MilkGoods(const char* name,
               std::string receiptDate,
               double price, 

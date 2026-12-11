@@ -1,9 +1,64 @@
 #include "Goods.h"
 
-#include <iostream>
-#include <format>
+#include <cmath>
 #include <cstring>
+#include <format>
+#include <fstream>
+#include <limits>
+#include <locale>
+#include <sstream>
 #include <stdexcept>
+#include <string_view>
+
+namespace {
+
+constexpr int maxStringLength = 10000;
+
+bool validValues(double price, int quantity) {
+    return std::isfinite(price) && price >= 0 && quantity >= 0;
+}
+
+bool readTextRecord(std::istream& record, Goods& item) {
+    std::string name;
+    std::string date;
+    double price = 0;
+    int quantity = 0;
+
+    if (!std::getline(record, name, '|') || !std::getline(record, date, '|') ||
+        !(record >> price) || record.get() != '|' || !(record >> quantity) ||
+        !validValues(price, quantity) || !(record >> std::ws).eof()) {
+        return false;
+    }
+
+    item = Goods(name.c_str(), date, price, quantity);
+    return true;
+}
+
+bool fitsText(std::string_view field) {
+    return field.find_first_of("|\r\n") == std::string_view::npos;
+}
+
+bool fitsBinary(std::string_view field) {
+    return field.size() <= maxStringLength;
+}
+
+void writeString(std::ofstream& out, std::string_view value) {
+    const int length = static_cast<int>(value.size());
+    out.write(reinterpret_cast<const char*>(&length), sizeof(length));
+    out.write(value.data(), length);
+}
+
+bool readString(std::ifstream& in, std::string& value) {
+    int length = 0;
+    if (!in.read(reinterpret_cast<char*>(&length), sizeof(length)) ||
+        length < 0 || length > maxStringLength) {
+        return false;
+    }
+    value.resize(length);
+    return static_cast<bool>(in.read(value.data(), length));
+}
+
+}
 
 Goods::Goods() 
   : name(new char[1]{'\0'}),
@@ -11,7 +66,6 @@ Goods::Goods()
     price(0),
     quantity(0) {
     aliveObjects++;
-    // std::cout << "Default constructor\n";
 }
 
 Goods::Goods(
@@ -26,7 +80,6 @@ Goods::Goods(
     aliveObjects++;
     std::strcpy(this->name, name);
 
-    // std::cout << "Parameterized constructor: " << name << '\n';
 }
 
 Goods::Goods(const Goods& other) 
@@ -37,18 +90,17 @@ Goods::Goods(const Goods& other)
     aliveObjects++;
     std::strcpy(name, other.name);
 
-    // std::cout << "Copy constructor: " << name << '\n';
 }
 
 Goods::~Goods() {
     aliveObjects--;
-    // std::cout << "Destuction " << name << "\n";
 
     delete[] name;
 }
 
 Goods& Goods::operator=(const Goods& other) {
     if (this != &other) {
+        std::string newDate = other.receiptDate;
         char* newName = new char[std::strlen(other.name) + 1];
 
         std::strcpy(newName, other.name);
@@ -56,7 +108,7 @@ Goods& Goods::operator=(const Goods& other) {
         delete[] name;
 
         name = newName;
-        receiptDate = other.receiptDate;
+        receiptDate.swap(newDate);
         price = other.price;
         quantity = other.quantity;
     }
@@ -65,166 +117,196 @@ Goods& Goods::operator=(const Goods& other) {
 }
 
 Goods Goods::operator+(const Goods& other) const {
-    if (std::strcmp(this->getName(), other.getName()) != 0 ||
-       this->getReceiptDate() != other.getReceiptDate()) {
+    if (std::strcmp(name, other.name) != 0 || receiptDate != other.receiptDate) {
         throw std::invalid_argument("it's not possible to combine these objects\n");
     }
-    if (this->getQuantity() == 0 && other.getQuantity() == 0) {
-        throw ZeroQuantityError("could not calculate new price cause both quantiny are zero");
+    const int newQuantity = quantity + other.quantity;
+    if (newQuantity == 0) {
+        throw std::domain_error("Cannot combine two goods with zero quantity");
     }
 
-    double newPrice = (this->getPrice() * this->getQuantity() + other.getPrice() * other.getQuantity()) /(this->getQuantity() + other.getQuantity());
-    int newQuantity = this->getQuantity() + other.getQuantity();
-
-    return Goods(this->getName(), this->getReceiptDate(), newPrice, newQuantity);
+    const double newPrice = (price * quantity + other.price * other.quantity) / newQuantity;
+    return Goods(name, receiptDate, newPrice, newQuantity);
 }
 
 Goods operator-(const Goods& left, const Goods& right) {
-    if (std::strcmp(left.getName(), right.getName()) != 0 ||
-       left.getReceiptDate() != right.getReceiptDate()) {
+    if (std::strcmp(left.name, right.name) != 0 || left.receiptDate != right.receiptDate) {
         throw std::invalid_argument("it's not possible to subtract these objects\n");
     }
 
-    if (left.getQuantity() - right.getQuantity() < 0) {
+    const int newQuantity = left.quantity - right.quantity;
+    if (newQuantity < 0) {
         throw std::invalid_argument("left operand has no enough quantity");
     }
 
-    double newPrice = left.getPrice();
-    int newQuantity = left.getQuantity() - right.getQuantity();
-
-    return Goods(left.getName(), left.getReceiptDate(), newPrice, newQuantity);
+    return Goods(left.name, left.receiptDate, left.price, newQuantity);
 }
 
 Goods& Goods::operator++() {
-    int quantity = this->getQuantity();
-    this->setQuantity(++quantity);
+    setQuantity(quantity + 1);
     return *this;
 }
 
 Goods Goods::operator++(int) {
-    Goods copyGoods = *this;
-    int quantity = this->getQuantity();
-    this->setQuantity(++quantity);
-    return copyGoods;
+    Goods before = *this;
+    ++(*this);
+    return before;
 }
 
-std::ostream& Goods::write(std::ostream& os) const {
-    os << getName() << '|'
-        << getReceiptDate() << '|'
-        << getPrice() << '|'
-        << getQuantity();
-
-    return os;
+std::ostream& operator<<(std::ostream& out, const Goods& item) {
+    return out << item.name << '|' << item.receiptDate << '|'
+               << item.price << '|' << item.quantity;
 }
 
-std::istream& Goods::read(std::istream& is) {
-    std::string name, receiptDate;
-    double price;
-    int quantity;
-    char separator;
-
-    if (getline(is >> std::ws, name, '|') &&
-        getline(is, receiptDate, '|') &&
-        (is >> price) &&
-        is.get(separator) && separator == '|' &&
-        (is >> quantity) &&
-        price >= 0 && quantity >= 0) {
-        *this = Goods(name.c_str(), receiptDate, price, quantity);
-    } else {
-        is.setstate(std::ios::failbit); 
+std::istream& operator>>(std::istream& in, Goods& item) {
+    std::string line;
+    if (std::getline(in, line)) {
+        std::istringstream record(line);
+        record.imbue(in.getloc());
+        if (!readTextRecord(record, item)) {
+            in.setstate(std::ios::failbit);
+        }
     }
-
-    return is;
+    return in;
 }
 
-std::ofstream& Goods::write(std::ofstream& os) const {
-    if (std::strlen(getName()) > maxStringLength ||
-        getReceiptDate().size() > maxStringLength) {
-        os.setstate(std::ios::failbit);
-        return os;
+std::ofstream& operator<<(std::ofstream& out, const Goods& item) {
+    if (!fitsBinary(item.name) || !fitsBinary(item.receiptDate) ||
+        !validValues(item.price, item.quantity)) {
+        out.setstate(std::ios::failbit);
+        return out;
     }
 
-    int nameLength = std::strlen(getName());
-    os.write(reinterpret_cast<const char*>(&nameLength), sizeof(nameLength));
-    os.write(getName(), nameLength);
-
-    int dateLength = getReceiptDate().size();
-    os.write(reinterpret_cast<const char*>(&dateLength), sizeof(dateLength));
-    os.write(getReceiptDate().c_str(), dateLength);
-
-    double price = getPrice();
-    os.write(reinterpret_cast<const char*>(&price), sizeof(price));
-
-    int quantity = getQuantity();
-    os.write(reinterpret_cast<const char*>(&quantity), sizeof(quantity));
-
-    return os;
+    writeString(out, item.name);
+    writeString(out, item.receiptDate);
+    out.write(reinterpret_cast<const char*>(&item.price), sizeof(item.price));
+    out.write(reinterpret_cast<const char*>(&item.quantity), sizeof(item.quantity));
+    return out;
 }
 
-std::ifstream& Goods::read(std::ifstream& is) {
-    int nameLength = 0;
-    if(!is.read(reinterpret_cast<char*>(&nameLength), sizeof(nameLength)) ||
-        nameLength < 0 || nameLength > Goods::maxStringLength) {
-            is.setstate(std::ios::failbit);
-            return is;
-    }
-    std::string name(nameLength, '\0');
-    if (!is.read(name.data(), nameLength)) {
-        is.setstate(std::ios::failbit);
-        return is;
-    }
-
-    int dateLength = 0;
-    if (!is.read(reinterpret_cast<char*>(&dateLength), sizeof(dateLength)) ||
-        dateLength < 0 || dateLength > Goods::maxStringLength) {
-            is.setstate(std::ios::failbit);
-            return is;
-    }
-    std::string date(dateLength, '\0');
-    if (!is.read(date.data(), dateLength)) {
-        is.setstate(std::ios::failbit);
-        return is;
-    }
-    
+std::ifstream& operator>>(std::ifstream& in, Goods& item) {
+    std::string name;
+    std::string date;
     double price = 0;
-    if (!is.read(reinterpret_cast<char*>(&price), sizeof(price))) {
-        is.setstate(std::ios::failbit);
-        return is;
-    }
-
     int quantity = 0;
-    if (!is.read(reinterpret_cast<char*>(&quantity), sizeof(quantity))) {
-        is.setstate(std::ios::failbit);
-        return is;
+
+    if (readString(in, name) && readString(in, date) &&
+        in.read(reinterpret_cast<char*>(&price), sizeof(price)) &&
+        in.read(reinterpret_cast<char*>(&quantity), sizeof(quantity)) &&
+        validValues(price, quantity)) {
+        item = Goods(name.c_str(), date, price, quantity);
+    } else {
+        in.setstate(std::ios::failbit);
+    }
+    return in;
+}
+
+bool Goods::writeToFile(const std::string& file, const std::vector<Goods>& items) {
+    for (const Goods& item : items) {
+        if (!fitsText(item.name) || !fitsText(item.receiptDate) ||
+            !validValues(item.price, item.quantity)) {
+            return false;
+        }
     }
 
-    if(price < 0 || quantity < 0 ) {
-        is.setstate(std::ios::failbit);
-        return is;
+    std::ofstream out(file);
+    if (!out) {
+        return false;
+    }
+    out.imbue(std::locale::classic());
+    out.precision(std::numeric_limits<double>::max_digits10);
+
+    std::ostream& text = out;
+    for (const Goods& item : items) {
+        if (!(text << item << '\n')) {
+            return false;
+        }
     }
 
-    *this = Goods(name.c_str(), date, price, quantity);
-    return is;
+    out.close();
+    return static_cast<bool>(out);
 }
 
-std::ostream& operator<<(std::ostream& os, const Goods& item) {
-    return item.write(os);
+bool Goods::loadFromFile(const std::string& file, std::vector<Goods>& items) {
+    std::ifstream in(file);
+    if (!in) {
+        return false;
+    }
+
+    std::vector<Goods> loaded;
+    std::string line;
+    while (std::getline(in, line)) {
+        if (line.find_first_not_of(" \t\r") == std::string::npos) {
+            continue;
+        }
+        std::istringstream record(line);
+        record.imbue(std::locale::classic());
+        Goods item;
+        if (!readTextRecord(record, item)) {
+            return false;
+        }
+        loaded.push_back(item);
+    }
+    if (in.bad() || !in.eof()) {
+        return false;
+    }
+
+    items.swap(loaded);
+    return true;
 }
 
-std::istream& operator>>(std::istream& is, Goods& item) {
-    return item.read(is);
+bool Goods::writeToFileBinary(const std::string& file, const std::vector<Goods>& items) {
+    if (items.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+        return false;
+    }
+    for (const Goods& item : items) {
+        if (!fitsBinary(item.name) || !fitsBinary(item.receiptDate) ||
+            !validValues(item.price, item.quantity)) {
+            return false;
+        }
+    }
+
+    std::ofstream out(file, std::ios::binary);
+    if (!out) {
+        return false;
+    }
+    const int count = static_cast<int>(items.size());
+    out.write(reinterpret_cast<const char*>(&count), sizeof(count));
+    for (const Goods& item : items) {
+        if (!(out << item)) {
+            return false;
+        }
+    }
+
+    out.close();
+    return static_cast<bool>(out);
 }
 
-std::ofstream& operator<<(std::ofstream& os, const Goods& item) {
-    return item.write(os);
-}
+bool Goods::loadFromFileBinary(const std::string& file, std::vector<Goods>& items) {
+    std::ifstream in(file, std::ios::binary);
+    int count = 0;
+    if (!in.read(reinterpret_cast<char*>(&count), sizeof(count)) || count < 0) {
+        return false;
+    }
 
-std::ifstream& operator>>(std::ifstream& is, Goods& item) {
-    return item.read(is);
+    std::vector<Goods> loaded;
+    for (int i = 0; i < count; ++i) {
+        Goods item;
+        if (!(in >> item)) {
+            return false;
+        }
+        loaded.push_back(item);
+    }
+    if (in.peek() != std::char_traits<char>::eof() || in.bad()) {
+        return false;
+    }
+
+    items.swap(loaded);
+    return true;
 }
 
 Goods::operator double() const {
-    return this->getPrice() * this->getQuantity();
+    return price * quantity;
 }
  
 void Goods::setPrice(double price) {

@@ -3,7 +3,7 @@
 #include "Goods.h"
 
 class GoodsList {
-private: 
+private:
     struct Node {
         Goods* data;
         Node* next;
@@ -18,7 +18,6 @@ public:
     GoodsList& operator=(const GoodsList&) = delete;
 
     ~GoodsList();
-
     void addGood(Goods& good);
     void deleteLastGood();
     void insertGood(int index, Goods& good);

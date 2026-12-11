@@ -1,15 +1,8 @@
 #pragma once
 
-#include <iostream>
-#include <fstream>
+#include <iosfwd>
 #include <string>
-#include <stdexcept>
-
-class ZeroQuantityError : public std::domain_error {
-public:
-    using std::domain_error::domain_error;
-};
-
+#include <vector>
 
 class Goods {
 private:
@@ -20,14 +13,7 @@ private:
     
     inline static int aliveObjects = 0;
 
-    virtual std::ostream& write(std::ostream& os) const;
-    virtual std::istream& read(std::istream& is);
-    virtual std::ofstream& write(std::ofstream& os) const;
-    virtual std::ifstream& read(std::ifstream& is);
-
 public:
-    static constexpr int maxStringLength = 10000;
-
     Goods(); 
     Goods(const char* name,
           std::string receiptDate,
@@ -58,6 +44,11 @@ public:
     friend std::istream& operator>>(std::istream& is, Goods& item);
     friend std::ofstream& operator<<(std::ofstream& os, const Goods& item);
     friend std::ifstream& operator>>(std::ifstream& is, Goods& item);
+
+    static bool writeToFile(const std::string& file, const std::vector<Goods>& items);
+    static bool loadFromFile(const std::string& file, std::vector<Goods>& items);
+    static bool writeToFileBinary(const std::string& file, const std::vector<Goods>& items);
+    static bool loadFromFileBinary(const std::string& file, std::vector<Goods>& items);
 
     explicit operator double() const;
 

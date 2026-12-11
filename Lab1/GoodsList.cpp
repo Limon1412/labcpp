@@ -1,126 +1,74 @@
 #include "GoodsList.h"
 
-GoodsList::~GoodsList() {
-    Node* obj = head;
+#include <iostream>
+#include <stdexcept>
 
-    while (obj != nullptr) {
-        Node* temp = obj->next;
-        delete obj;
-        obj = temp;
+GoodsList::~GoodsList() {
+    while (head != nullptr) {
+        Node* next = head->next;
+        delete head;
+        head = next;
     }
 }
 
 void GoodsList::addGood(Goods& good) {
-    Node* node = new Node(&good, nullptr);
-
-    if(head == nullptr) {
-        head = node;
-    } else {
-        Node* obj = head;
-
-        while(obj->next !=nullptr) {
-            obj = obj->next;
-        }
-
-        obj->next = node;
-    }
-
-    nodesCount++;
+    insertGood(nodesCount, good);
 }
 
 void GoodsList::deleteLastGood() {
-    Node* obj = head;
-
-    if (head == nullptr) {
-        return;
+    if (nodesCount != 0) {
+        deleteGoodByIndex(nodesCount - 1);
     }
-    if (head->next == nullptr) {
-        delete head;
-        head = nullptr;
-    } else {
-        while(obj->next->next != nullptr) {
-            obj = obj->next;
-        }
-
-        delete (obj->next);
-        obj->next = nullptr; 
-    }
-    
-    nodesCount--;
 }
 
 void GoodsList::insertGood(int index, Goods& good) {
-    if (index > nodesCount || index < 0) {
-        throw std::out_of_range("Your index in list is out of range(insert)");
-    }
-
-    if(index == 0) {
-        Node* node = new Node(&good, head);
-        head = node;
-    } else{
-        Node* obj = head;
-        int cur = 0;
-
-        while(cur++ != (index - 1)){
-            obj = obj->next;
-        }
-
-        Node* node = new Node(&good, obj->next);
-        obj->next = node;
-    }
-
-    nodesCount++;
-}
-
-void GoodsList::deleteGoodByIndex(int index) {
-    if (index >= nodesCount || index < 0) {
-        throw std::out_of_range("Your index in list is out of range(delete)");
-    }
-
-    if (head == nullptr) {
-        return;
+    if (index < 0 || index > nodesCount) {
+        throw std::out_of_range("GoodsList insertion index is out of range");
     }
 
     if (index == 0) {
-        Node* old = head;
-        head = head->next;
-        delete old;
+        head = new Node{&good, head};
     } else {
-        Node* obj = head;
-        int cur = 0;
-
-        while(cur++ != (index - 1)) {
-            obj = obj->next;
+        Node* previous = head;
+        for (int i = 1; i < index; ++i) {
+            previous = previous->next;
         }
+        previous->next = new Node{&good, previous->next};
+    }
+    ++nodesCount;
+}
 
-        Node* old = obj->next;
-        obj->next = old->next;
-        delete old;
+void GoodsList::deleteGoodByIndex(int index) {
+    if (index < 0 || index >= nodesCount) {
+        throw std::out_of_range("GoodsList deletion index is out of range");
     }
 
-    nodesCount--;
+    Node* removed = head;
+    if (index == 0) {
+        head = head->next;
+    } else {
+        Node* previous = head;
+        for (int i = 1; i < index; ++i) {
+            previous = previous->next;
+        }
+        removed = previous->next;
+        previous->next = removed->next;
+    }
+    delete removed;
+    --nodesCount;
 }
 
 Goods* GoodsList::findGoodByName(const std::string& name) const {
-    Node* obj = head;
-
-    while(obj != nullptr) {
-        if (name == obj->data->getName()) {
-            return obj->data;
-        } 
-
-        obj = obj->next;
+    for (const Node* node = head; node != nullptr; node = node->next) {
+        if (name == node->data->getName()) {
+            return node->data;
+        }
     }
-
     return nullptr;
 }
 
 void GoodsList::printAllGoods() const {
-    Node* obj = head;
-
-    while(obj!= nullptr) {
-        std::cout << *obj->data << '\n';
-
-        obj = obj->next;
+    for (const Node* node = head; node != nullptr; node = node->next) {
+        std::cout << node->data->toString() << "\n\n";
     }
 }

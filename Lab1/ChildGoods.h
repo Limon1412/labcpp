@@ -7,16 +7,11 @@
 
 class ChildGoods : public Goods {
 private:
-    int minAge;
+    int minAge = 0;
     std::string toyType;
 
-    std::ostream& write(std::ostream& os) const override;
-    std::istream& read(std::istream& is) override;
-    std::ofstream& write(std::ofstream& os) const override;
-    std::ifstream& read(std::ifstream& is) override;
-
 public:
-    ChildGoods();
+    ChildGoods() = default;
     ChildGoods(const char* name,
           std::string receiptDate,
           double price, 

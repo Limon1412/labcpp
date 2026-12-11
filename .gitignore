@@ -1,5 +1,7 @@
 debug.log
 *.exe
+goods.txt
+goods.dat
 tempCodeRunnerFile.cpp
 Lab1/app_debug.exe
 Lab1/app_nodebug.exe
